@@ -1,0 +1,788 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Лента роста — детское меню по дате рождения</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,400;9..144,600;9..144,700&family=Nunito+Sans:wght@400;600;700;800&family=JetBrains+Mono:wght@400;600;700&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --butter:#FFF4D6;
+    --paper:#FFFDF7;
+    --plum:#3B2352;
+    --plum-soft:#6b5480;
+    --coral:#FF6F59;
+    --coral-dark:#e2543f;
+    --sage:#5f9a68;
+    --sage-bg:#e7f3e6;
+    --rust:#a63d2f;
+    --rust-bg:#fbe6e1;
+    --sky:#3f9bc4;
+    --sky-bg:#e3f3fa;
+    --line:#e7ddc3;
+    --radius:14px;
+    --shadow-card:0 3px 0 rgba(59,35,82,0.12), 0 10px 24px -12px rgba(59,35,82,0.18);
+    --shadow-pop:0 6px 0 rgba(59,35,82,0.15), 0 18px 32px -16px rgba(59,35,82,0.28);
+  }
+  *{box-sizing:border-box;}
+  html{scroll-behavior:smooth;}
+  body{
+    margin:0;
+    background:
+      radial-gradient(38% 30% at 8% 4%, rgba(255,111,89,0.14), transparent 60%),
+      radial-gradient(32% 26% at 96% 6%, rgba(63,155,196,0.16), transparent 60%),
+      radial-gradient(30% 24% at 88% 55%, rgba(95,154,104,0.14), transparent 60%),
+      radial-gradient(28% 22% at 4% 62%, rgba(230,185,120,0.20), transparent 60%),
+      radial-gradient(45% 35% at 50% 100%, rgba(166,61,47,0.06), transparent 60%),
+      var(--butter);
+    background-attachment:fixed;
+    color:var(--plum);
+    font-family:'Nunito Sans', sans-serif;
+    -webkit-font-smoothing:antialiased;
+  }
+  :focus-visible{outline:3px solid var(--sky); outline-offset:2px; border-radius:4px;}
+  @media (prefers-reduced-motion: reduce){
+    *{animation-duration:0.001ms !important; animation-iteration-count:1 !important; transition-duration:0.001ms !important; scroll-behavior:auto !important;}
+  }
+  h1,h2,h3,.display{
+    font-family:'Fraunces', serif;
+    font-weight:600;
+    letter-spacing:-0.01em;
+    margin:0;
+  }
+  .mono{font-family:'JetBrains Mono', monospace;}
+  a{color:inherit;}
+  button{font-family:inherit;cursor:pointer;}
+
+  /* ---------- layout shell ---------- */
+  .wrap{max-width:1040px;margin:0 auto;padding:0 24px 80px;}
+  header.top{
+    max-width:1040px;margin:0 auto;padding:36px 24px 0;
+    display:flex;align-items:baseline;justify-content:space-between;gap:12px;flex-wrap:wrap;
+  }
+  header.top .brand{display:flex;align-items:center;gap:10px;}
+  header.top .brand .mark{
+    width:34px;height:34px;border-radius:8px;background:var(--coral);
+    display:flex;align-items:center;justify-content:center;color:white;font-weight:700;font-family:'Fraunces',serif;
+    transform:rotate(-4deg);
+    box-shadow:0 3px 0 var(--coral-dark);
+  }
+  header.top h1{font-size:1.15rem;}
+  header.top .tag{font-size:0.82rem;color:var(--plum-soft);font-family:'JetBrains Mono',monospace;background:var(--paper);border:1.5px solid var(--line);padding:5px 10px;border-radius:20px;}
+
+  /* ---------- hero / ruler ---------- */
+  .hero{max-width:1040px;margin:26px auto 0;padding:0 24px;position:relative;}
+  .hero h2{font-size:clamp(1.7rem,4vw,2.6rem);line-height:1.08;max-width:640px;}
+  .hero p.lede{color:var(--plum-soft);font-size:1.02rem;max-width:520px;margin-top:12px;line-height:1.5;}
+  .hero-decor{
+    position:absolute;top:-10px;right:8px;width:190px;height:190px;pointer-events:none;
+    filter:drop-shadow(0 10px 18px rgba(59,35,82,0.12));
+  }
+  @media(max-width:880px){.hero-decor{display:none;}}
+
+  .input-row{
+    margin-top:26px;display:flex;gap:12px;flex-wrap:wrap;align-items:flex-end;
+  }
+  .field label{display:block;font-size:0.78rem;text-transform:uppercase;letter-spacing:0.08em;color:var(--plum-soft);margin-bottom:6px;font-weight:700;}
+  .field input[type=date]{
+    font-family:'JetBrains Mono',monospace;font-size:1rem;padding:12px 14px;
+    border:2px solid var(--plum);border-radius:10px;background:var(--paper);color:var(--plum);
+  }
+  .go-btn{
+    background:var(--coral);color:white;border:none;border-radius:10px;
+    padding:13px 22px;font-weight:800;font-size:0.95rem;
+    box-shadow:0 4px 0 var(--coral-dark);transition:transform .08s ease, box-shadow .08s ease;
+  }
+  .go-btn:hover{transform:translateY(-1px);box-shadow:0 5px 0 var(--coral-dark);}
+  .go-btn:active{transform:translateY(3px);box-shadow:0 1px 0 var(--coral-dark);}
+  .go-btn.ghost{
+    background:var(--paper);color:var(--plum);border:2px solid var(--plum);box-shadow:0 4px 0 var(--plum);
+  }
+  .go-btn.ghost:hover{box-shadow:0 5px 0 var(--plum);}
+  .go-btn.ghost:active{box-shadow:0 1px 0 var(--plum);}
+  .go-btn:disabled{opacity:0.55;cursor:not-allowed;transform:none !important;}
+
+  /* the ruler / tape measure */
+  .ruler-shell{margin-top:38px;}
+  .ruler{
+    position:relative;height:70px;border-radius:10px;
+    background:repeating-linear-gradient(90deg, var(--paper) 0 40px, #fbf6e6 40px 80px);
+    border:2px solid var(--plum);overflow:hidden;
+  }
+  .ruler .ticks{position:absolute;inset:0;display:flex;align-items:flex-end;}
+  .tick{flex:0 0 auto;border-left:1.5px solid rgba(59,35,82,0.25);height:14px;position:relative;}
+  .tick.major{height:26px;border-left:2px solid rgba(59,35,82,0.55);}
+  .tick .lbl{position:absolute;bottom:-20px;left:2px;font-size:0.62rem;color:var(--plum-soft);font-family:'JetBrains Mono',monospace;white-space:nowrap;}
+  .marker{
+    position:absolute;top:0;bottom:0;width:2px;background:var(--coral);
+    transition:left .5s cubic-bezier(.2,.8,.2,1);
+  }
+  .marker::before{
+    content:attr(data-age);position:absolute;top:-30px;left:50%;transform:translateX(-50%);
+    background:var(--coral);color:white;font-family:'JetBrains Mono',monospace;font-size:0.72rem;font-weight:700;
+    padding:4px 8px;border-radius:6px;white-space:nowrap;
+  }
+  .marker::after{
+    content:'';position:absolute;top:-6px;left:50%;transform:translateX(-50%);
+    width:0;height:0;border-left:5px solid transparent;border-right:5px solid transparent;border-top:5px solid var(--coral);
+  }
+  .ruler-caption{margin-top:26px;font-size:0.78rem;color:var(--plum-soft);text-align:right;}
+
+  /* ---------- results ---------- */
+  #results{
+    display:none;margin-top:52px;
+    opacity:0;transform:translateY(14px);
+    transition:opacity .55s ease, transform .55s cubic-bezier(.2,.8,.2,1);
+  }
+  #results.show{opacity:1;transform:translateY(0);}
+  .section-title{display:flex;align-items:center;gap:10px;margin:48px 0 18px;}
+  .section-title .num{
+    font-family:'JetBrains Mono',monospace;font-weight:700;color:var(--coral);
+    border:2px solid var(--coral);border-radius:50%;width:28px;height:28px;
+    display:flex;align-items:center;justify-content:center;font-size:0.8rem;flex:0 0 auto;
+  }
+  .section-title h3{font-size:1.3rem;}
+
+  .card-row{display:grid;grid-template-columns:1.1fr 1fr;gap:16px;}
+  @media(max-width:720px){.card-row{grid-template-columns:1fr;}}
+
+  .card{
+    background:var(--paper);border:2px solid var(--plum);border-radius:var(--radius);
+    padding:22px;box-shadow:var(--shadow-card);
+  }
+  .age-card .age-big{font-size:2.4rem;line-height:1;}
+  .age-card .age-sub{color:var(--plum-soft);margin-top:4px;font-size:0.9rem;}
+
+  .macros{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;margin-top:18px;}
+  .macro{
+    border-top:3px dashed var(--line);padding-top:8px;
+  }
+  .macro .v{font-family:'JetBrains Mono',monospace;font-weight:700;font-size:1.25rem;}
+  .macro .k{font-size:0.7rem;text-transform:uppercase;letter-spacing:0.06em;color:var(--plum-soft);}
+
+  .milk-note{
+    background:var(--sky-bg);border:2px dashed var(--sky);border-radius:10px;padding:16px;margin-top:16px;color:#1f5c78;font-size:0.92rem;line-height:1.5;
+  }
+
+  .can-cannot{display:grid;grid-template-columns:1fr 1fr;gap:14px;}
+  @media(max-width:560px){.can-cannot{grid-template-columns:1fr;}}
+  .cc-box{border-radius:var(--radius);padding:18px;}
+  .cc-box.can{background:var(--sage-bg);border:2px solid var(--sage);}
+  .cc-box.cannot{background:var(--rust-bg);border:2px solid var(--rust);}
+  .cc-box h4{font-family:'Fraunces',serif;font-size:1rem;margin-bottom:10px;}
+  .cc-box.can h4{color:var(--sage);}
+  .cc-box.cannot h4{color:var(--rust);}
+  .cc-box ul{margin:0;padding-left:0;list-style:none;display:flex;flex-wrap:wrap;gap:6px;}
+  .cc-box li{
+    background:var(--paper);border-radius:20px;padding:5px 12px;font-size:0.82rem;font-weight:600;
+  }
+  .cc-box.can li{color:var(--sage);}
+  .cc-box.cannot li{color:var(--rust);}
+
+  .adult-card{
+    background:linear-gradient(135deg,var(--coral) 0%, #ffb199 100%);color:white;border-radius:var(--radius);
+    padding:26px;font-family:'Fraunces',serif;font-size:1.15rem;line-height:1.5;
+  }
+
+  /* menu day tabs */
+  .day-tabs{display:flex;gap:8px;flex-wrap:wrap;}
+  .day-tab{
+    border:2px solid var(--plum);background:var(--paper);border-radius:20px;padding:8px 16px;
+    font-weight:700;font-size:0.85rem;color:var(--plum);
+  }
+  .day-tab.active{background:var(--plum);color:var(--butter);}
+
+  .meal-grid{margin-top:20px;display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:14px;}
+  .meal-card{
+    background:var(--paper);border:2px solid var(--plum);border-radius:var(--radius);overflow:hidden;
+    display:flex;flex-direction:column;box-shadow:var(--shadow-card);
+    transition:transform .15s ease, box-shadow .15s ease;
+  }
+  .meal-card:hover{transform:translateY(-3px);box-shadow:var(--shadow-pop);}
+  .meal-thumb{
+    height:118px;display:flex;align-items:center;justify-content:center;
+  }
+  .meal-thumb svg{width:76px;height:76px;}
+  .meal-thumb.breakfast{background:linear-gradient(160deg,var(--sky-bg), #fff);}
+  .meal-thumb.snack1{background:linear-gradient(160deg,var(--sage-bg), #fff);}
+  .meal-thumb.lunch{background:linear-gradient(160deg,#fde7d3, #fff);}
+  .meal-thumb.snack2{background:linear-gradient(160deg,#f3e6cf, #fff);}
+  .meal-thumb.dinner{background:linear-gradient(160deg,#eae0f5, #fff);}
+  .meal-body{padding:14px 14px 16px;flex:1;display:flex;flex-direction:column;gap:8px;}
+  .meal-type{font-size:0.68rem;text-transform:uppercase;letter-spacing:0.08em;color:var(--plum-soft);font-weight:700;}
+  .meal-title{font-family:'Fraunces',serif;font-weight:600;font-size:1.02rem;line-height:1.25;}
+  .meal-meta{display:flex;gap:14px;font-family:'JetBrains Mono',monospace;font-size:0.78rem;color:var(--plum-soft);}
+  .recipe-btn{
+    margin-top:auto;border:2px solid var(--plum);background:none;border-radius:8px;padding:8px;font-weight:700;font-size:0.8rem;
+    transition:background .12s ease, color .12s ease;
+  }
+  .recipe-btn:hover{background:var(--plum);color:var(--butter);}
+  .day-tab{transition:transform .1s ease;}
+  .day-tab:hover{transform:translateY(-1px);}
+
+  /* modal */
+  .overlay{position:fixed;inset:0;background:rgba(59,35,82,0.55);display:none;align-items:center;justify-content:center;padding:20px;z-index:50;}
+  .overlay.open{display:flex;}
+  .modal{
+    background:var(--paper);border-radius:16px;max-width:480px;width:100%;padding:28px;max-height:85vh;overflow-y:auto;
+    border:2px solid var(--plum);
+  }
+  .modal h3{font-size:1.3rem;margin-bottom:4px;}
+  .modal .ing-list{margin:14px 0;padding-left:18px;font-size:0.92rem;line-height:1.7;}
+  .modal ol{padding-left:20px;line-height:1.6;font-size:0.92rem;}
+  .modal .close{
+    float:right;background:none;border:none;font-size:1.3rem;color:var(--plum-soft);
+  }
+
+  footer{
+    max-width:1040px;margin:60px auto 0;padding:24px;border-top:2px dashed var(--line);
+    font-size:0.78rem;color:var(--plum-soft);line-height:1.6;
+  }
+</style>
+</head>
+<body>
+
+<header class="top">
+  <div class="brand">
+    <div class="mark">Р</div>
+    <h1>Лента роста</h1>
+  </div>
+  <div class="tag">детское меню по дате рождения · WHO-ориентированные нормы</div>
+</header>
+
+<section class="hero">
+  <svg class="hero-decor" viewBox="0 0 200 200" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+    <ellipse cx="100" cy="150" rx="78" ry="14" fill="#E7DDC3"/>
+    <path d="M40 150c-6-40 20-58 44-58s52 16 48 58" fill="#FFFDF7" stroke="#3B2352" stroke-width="3"/>
+    <circle cx="70" cy="96" r="24" fill="#FF6F59"/>
+    <path d="M70 72c0-8 3-13 10-17" stroke="#5f9a68" stroke-width="4" fill="none" stroke-linecap="round"/>
+    <path d="M118 116c14-4 24-18 22-34-2-14-14-22-24-18-8 3-12 12-10 22 2 12 6 22 12 30z" fill="#E8B978"/>
+    <circle cx="98" cy="120" r="16" fill="#5f9a68"/>
+    <circle cx="90" cy="112" r="7" fill="#7fc088"/>
+    <circle cx="106" cy="114" r="6" fill="#7fc088"/>
+    <circle cx="98" cy="128" r="6" fill="#7fc088"/>
+  </svg>
+  <h2>Введите дату рождения — получите меню на сегодняшний возраст.</h2>
+  <p class="lede">Калории, БЖУ, разрешённые и запрещённые продукты, 5 вариантов дневного меню с рецептами — рассчитано по возрастным нормам, без какого-либо ИИ в рантайме.</p>
+
+  <div class="input-row">
+    <div class="field">
+      <label for="dob">Дата рождения</label>
+      <input type="date" id="dob">
+    </div>
+    <button class="go-btn" id="goBtn">Показать меню</button>
+  </div>
+
+  <div class="ruler-shell">
+    <div class="ruler" id="ruler">
+      <div class="ticks" id="ticks"></div>
+      <div class="marker" id="marker" data-age="" style="left:0%"></div>
+    </div>
+    <div class="ruler-caption">0&nbsp;—&nbsp;18&nbsp;лет, отмечено фактическое положение по возрасту</div>
+  </div>
+</section>
+
+<div class="wrap">
+<div id="results">
+
+  <div class="section-title"><div class="num">1</div><h3>Возраст и норма питания</h3></div>
+  <div class="card-row">
+    <div class="card age-card">
+      <div class="age-big" id="ageBig">—</div>
+      <div class="age-sub" id="ageSub"></div>
+      <div id="milkNote"></div>
+      <div class="macros" id="macros"></div>
+    </div>
+    <div class="card" id="ccCardWrap">
+      <div class="can-cannot" id="ccBox"></div>
+    </div>
+  </div>
+
+  <div id="adultBlock" style="display:none;">
+    <div class="section-title"><div class="num">✦</div><h3>Взрослый режим</h3></div>
+    <div class="adult-card" id="adultText"></div>
+  </div>
+
+  <div id="menuSection">
+    <div class="section-title"><div class="num">2</div><h3>Меню дня — 5 вариантов</h3></div>
+    <div class="day-tabs" id="dayTabs"></div>
+    <div class="meal-grid" id="mealGrid"></div>
+  </div>
+
+</div>
+</div>
+
+<div class="overlay" id="overlay">
+  <div class="modal">
+    <button class="close" id="closeModal">×</button>
+    <div class="meal-type" id="mRecipeType"></div>
+    <h3 id="mRecipeTitle"></h3>
+    <div class="mono" id="mRecipeMeta" style="font-size:0.82rem;color:var(--plum-soft);"></div>
+    <p id="mRecipeShort" style="margin-top:10px;line-height:1.5;"></p>
+    <strong style="font-size:0.85rem;">Ингредиенты</strong>
+    <ul class="ing-list" id="mRecipeIng"></ul>
+    <strong style="font-size:0.85rem;">Шаги</strong>
+    <ol id="mRecipeSteps"></ol>
+    <p style="margin-top:14px;font-size:0.72rem;color:var(--plum-soft);border-top:1px dashed var(--line);padding-top:10px;">
+      Изображение блюда: подпись для генератора фото (пока не подключён) — <em id="mImgPrompt"></em>
+    </p>
+  </div>
+</div>
+
+<footer>
+  Ориентировочные нормы калорийности и БЖУ основаны на усреднённых рекомендациях WHO / EFSA по возрастным группам
+  и приведены с допустимым отклонением ±10%. Это справочный, не медицинский инструмент — при аллергиях,
+  особенностях развития или медицинских показаниях всегда консультируйтесь с педиатром или детским диетологом.
+  Все меню рассчитываются локально по детерминированным правилам — без обращения к ИИ во время использования сайта.
+</footer>
+
+<script>
+/* ============================================================
+   1. AGE MATH
+   ============================================================ */
+function computeAge(dobStr){
+  const dob = new Date(dobStr+'T00:00:00');
+  const now = new Date();
+  if(isNaN(dob.getTime()) || dob>now) return null;
+  let months = (now.getFullYear()-dob.getFullYear())*12 + (now.getMonth()-dob.getMonth());
+  if(now.getDate() < dob.getDate()) months--;
+  months = Math.max(0, months);
+  const years = Math.floor(months/12);
+  return {months, years, dob};
+}
+
+function ageLabel(a){
+  if(a.months < 24){
+    return a.months + (a.months===1 ? ' месяц' : (a.months>=2&&a.months<=4 ? ' месяца' : ' месяцев'));
+  }
+  const y = a.years;
+  return y + (y===1?' год': (y>=2&&y<=4?' года':' лет'));
+}
+
+/* ============================================================
+   2. NUTRITION CURVE (WHO/EFSA-informed reference points)
+   ============================================================ */
+const KCAL_POINTS = [ // [months, kcal]
+  [6,650],[9,750],[12,900],[18,950],[24,1000],
+  [36,1200],[60,1400],[96,1600],[120,1800],
+  [156,2100],[204,2500],[216,2200],[999,2200]
+];
+function interpKcal(months){
+  if(months<6) return null;
+  for(let i=0;i<KCAL_POINTS.length-1;i++){
+    const [m0,k0]=KCAL_POINTS[i], [m1,k1]=KCAL_POINTS[i+1];
+    if(months>=m0 && months<=m1){
+      const t=(months-m0)/(m1-m0||1);
+      return Math.round(k0 + t*(k1-k0));
+    }
+  }
+  return 2200;
+}
+function macroSplit(months){
+  if(months<12) return {p:9,f:40,c:51};
+  if(months<36) return {p:11,f:35,c:54};
+  if(months<96) return {p:13,f:30,c:57};
+  if(months<156) return {p:14,f:28,c:58};
+  return {p:15,f:27,c:58};
+}
+function nutritionFor(months){
+  const kcal = interpKcal(months);
+  if(kcal===null) return null;
+  const {p,f,c} = macroSplit(months);
+  return {
+    calories_kcal: kcal,
+    protein_g: Math.round(kcal*p/100/4),
+    fat_g: Math.round(kcal*f/100/9),
+    carbs_g: Math.round(kcal*c/100/4)
+  };
+}
+
+/* ============================================================
+   3. FOOD LISTS + FORBIDDEN RULES
+   ============================================================ */
+const GLOBAL_FORBIDDEN = ['сырая рыба','сырые яйца','цельный мёд-соус (для детей до года)'];
+function forbiddenFor(months, years){
+  let f = ['сырая рыба','сырые яйца'];
+  if(months<12) f.push('мёд','соль','сахар','цельные орехи','коровье молоко как основной напиток');
+  if(years<3) { if(!f.includes('цельные орехи')) f.push('цельные орехи'); f.push('попкорн','твёрдые цельные ягоды/виноград целиком'); }
+  f.push('продукты с высоким риском удушья (целые орехи, леденцы, целый виноград)');
+  return [...new Set(f)];
+}
+const ALLOWED = {
+  infant: ['овсянка','рисовая каша','банан','яблоко (пюре)','груша','тыква','морковь','кабачок','батат','курица (пюре)','индейка (пюре)','брокколи','зелёный горошек','авокадо','мягкий творог','яичный желток (проварен, с 8 мес)'],
+  toddler: ['цельнозерновой хлеб (мягкий)','паста','сыр','яйцо (целиком, варёное)','рыба (без костей, варёная)','йогурт','творог','ягоды (размятые)','оливковое масло','гречка','курица','индейка'],
+  child: ['цельнозерновые крупы','бобовые','рыба','нежирное мясо','яйца','молочные продукты','овощи','фрукты','орехи (с 3 лет, измельчённые)','цельнозерновой хлеб'],
+  teen: ['крупы','бобовые','рыба и морепродукты','мясо','яйца','молочные продукты','орехи и семена','овощи','фрукты','цельнозерновой хлеб','растительные масла'],
+};
+function allowedFor(bucket){ return ALLOWED[bucket] || ALLOWED.child; }
+
+function bucketFor(months){
+  if(months<6) return null;
+  if(months<12) return 'infant';
+  if(months<24) return 'toddler';
+  if(months<132) return 'child';
+  if(months<216) return 'teen';
+  return 'adult';
+}
+
+/* ============================================================
+   4. RECIPE STEP GENERATOR (rule-based, no AI)
+   ============================================================ */
+function genSteps(dish){
+  const ing = dish.ingredients.join(', ');
+  const rest = dish.ingredients.slice(1).join(', ');
+  switch(dish.method){
+    case 'boil':
+      return ['Вскипятите воду или молоко.',
+              `Добавьте ${dish.ingredients[0]}.`,
+              'Варите 5–10 минут до готовности.',
+              rest ? `Вмешайте остальное (${rest}) и перемешайте.` : 'Перемешайте и остудите до тёплого состояния.'];
+    case 'steam':
+      return [`Нарежьте ${ing} небольшими кусочками по возрасту ребёнка.`,
+              'Готовьте на пару 10–15 минут до мягкости.',
+              'При необходимости разомните вилкой или блендером.',
+              'Подавайте тёплым.'];
+    case 'bake':
+      return ['Разогрейте духовку до 180°C.',
+              `Смешайте ${ing} в форме для запекания.`,
+              'Запекайте 15–20 минут до готовности.',
+              'Остудите перед подачей.'];
+    case 'saute':
+      return ['Разогрейте сковороду с небольшим количеством масла.',
+              `Обжарьте ${dish.ingredients[0]} 3–5 минут.`,
+              rest ? `Добавьте ${rest} и готовьте ещё 5–7 минут.` : 'Готовьте до полной готовности.',
+              'Подавайте тёплым, нарезав по возрасту ребёнка.'];
+    case 'mix':
+      return [`Соедините ${ing} в миске.`,
+              'При необходимости взбейте блендером до нужной консистенции.',
+              'Подавайте сразу, охлаждённым или комнатной температуры.'];
+    default:
+      return [`Подготовьте ${ing}.`, 'Доведите до готовности удобным способом.', 'Подавайте тёплым, порционно.'];
+  }
+}
+
+/* ============================================================
+   5. DISH POOLS PER BUCKET  (each: title, ingredients, method, kcalBase, portionBase)
+   ============================================================ */
+const MEAL_LABELS = {breakfast:'Завтрак', snack1:'Второй завтрак', lunch:'Обед', snack2:'Полдник', dinner:'Ужин'};
+const MEAL_ICON = {
+  breakfast: `<svg viewBox="0 0 96 96"><path d="M18 44c0 16 13 29 30 29s30-13 30-29H18z" fill="#FFE29A"/><path d="M18 44c0 16 13 29 30 29s30-13 30-29" fill="none" stroke="#3B2352" stroke-width="4" stroke-linecap="round"/><circle cx="40" cy="40" r="6" fill="#FF6F59"/><circle cx="55" cy="38" r="5" fill="#FF6F59"/><circle cx="48" cy="47" r="4" fill="#5f9a68"/></svg>`,
+  snack1: `<svg viewBox="0 0 96 96"><path d="M48 40c10-14 28-8 26 6-2 16-16 30-26 34-10-4-24-18-26-34-2-14 16-20 26-6z" fill="#FF6F59"/><path d="M48 40c0-8 2-14 8-18" stroke="#5f9a68" stroke-width="4" fill="none" stroke-linecap="round"/></svg>`,
+  lunch: `<svg viewBox="0 0 96 96"><path d="M20 50h56c0 15-12 26-28 26s-28-11-28-26z" fill="#FFB199"/><path d="M20 50h56" stroke="#3B2352" stroke-width="4" stroke-linecap="round"/><path d="M36 28c-4 4-4 8 0 12M48 24c-4 4-4 8 0 12M60 28c-4 4-4 8 0 12" stroke="#3f9bc4" stroke-width="3" fill="none" stroke-linecap="round"/></svg>`,
+  snack2: `<svg viewBox="0 0 96 96"><circle cx="48" cy="48" r="28" fill="#E8B978"/><circle cx="38" cy="40" r="4" fill="#6b3f1d"/><circle cx="58" cy="42" r="3.5" fill="#6b3f1d"/><circle cx="46" cy="58" r="4" fill="#6b3f1d"/><circle cx="60" cy="58" r="3" fill="#6b3f1d"/></svg>`,
+  dinner: `<svg viewBox="0 0 96 96"><circle cx="48" cy="48" r="30" fill="#FFFDF7" stroke="#3B2352" stroke-width="3"/><circle cx="40" cy="44" r="8" fill="#5f9a68"/><circle cx="58" cy="48" r="6" fill="#FF6F59"/><rect x="44" y="54" width="14" height="7" rx="3.5" fill="#E8B978"/></svg>`,
+};
+
+const POOLS = {
+  infant: {
+    meals: ['breakfast','lunch','dinner'],
+    weights: {breakfast:33, lunch:34, dinner:33},
+    dishes: {
+      breakfast:[
+        {title:'Рисовая каша с яблоком', ingredients:['рисовая каша','молоко','яблоко'], method:'boil', kcalBase:80, portionBase:120},
+        {title:'Овсяная каша с грушей', ingredients:['овсянка','молоко','груша'], method:'boil', kcalBase:90, portionBase:120},
+        {title:'Тыквенно-индюшачье пюре', ingredients:['тыква','индейка'], method:'steam', kcalBase:85, portionBase:120},
+      ],
+      lunch:[
+        {title:'Пюре из кабачка и курицы', ingredients:['кабачок','курица'], method:'steam', kcalBase:100, portionBase:150},
+        {title:'Пюре из брокколи и картофеля', ingredients:['брокколи','картофель'], method:'steam', kcalBase:95, portionBase:150},
+        {title:'Пюре из моркови и индейки', ingredients:['морковь','индейка'], method:'steam', kcalBase:100, portionBase:150},
+      ],
+      dinner:[
+        {title:'Пюре из батата', ingredients:['батат'], method:'steam', kcalBase:80, portionBase:120},
+        {title:'Творожок с грушей', ingredients:['мягкий творог','груша'], method:'mix', kcalBase:85, portionBase:120},
+        {title:'Овощное пюре ассорти', ingredients:['цукини','зелёный горошек','картофель'], method:'steam', kcalBase:90, portionBase:130},
+      ],
+    }
+  },
+  toddler: {
+    meals: ['breakfast','snack1','lunch','snack2','dinner'],
+    weights: {breakfast:18, snack1:10, lunch:32, snack2:10, dinner:30},
+    dishes: {
+      breakfast:[
+        {title:'Омлет с кабачком', ingredients:['яйцо','молоко','кабачок'], method:'saute', kcalBase:150, portionBase:150},
+        {title:'Творог с ягодами', ingredients:['творог','ягоды'], method:'mix', kcalBase:140, portionBase:120},
+        {title:'Гречневая каша с яблоком', ingredients:['гречка','молоко','яблоко'], method:'boil', kcalBase:160, portionBase:150},
+      ],
+      snack1:[
+        {title:'Йогурт с бананом', ingredients:['йогурт','банан'], method:'mix', kcalBase:100, portionBase:100},
+        {title:'Печёное яблоко с корицей', ingredients:['яблоко','корица'], method:'bake', kcalBase:80, portionBase:100},
+        {title:'Творожная запеканка', ingredients:['творог','яйцо','манка'], method:'bake', kcalBase:120, portionBase:100},
+      ],
+      lunch:[
+        {title:'Куриный суп с овощами', ingredients:['курица','морковь','картофель'], method:'boil', kcalBase:220, portionBase:200},
+        {title:'Рыба с овощным пюре', ingredients:['треска','картофель','морковь'], method:'steam', kcalBase:210, portionBase:200},
+        {title:'Тефтели с рисом', ingredients:['индейка','рис','морковь'], method:'saute', kcalBase:230, portionBase:200},
+      ],
+      snack2:[
+        {title:'Овсяное печенье домашнее', ingredients:['овсянка','банан'], method:'bake', kcalBase:90, portionBase:60},
+        {title:'Фруктовое пюре', ingredients:['яблоко','груша'], method:'mix', kcalBase:70, portionBase:100},
+        {title:'Сырники', ingredients:['творог','мука','яйцо'], method:'saute', kcalBase:110, portionBase:90},
+      ],
+      dinner:[
+        {title:'Овощное рагу', ingredients:['кабачок','морковь','картофель'], method:'steam', kcalBase:150, portionBase:180},
+        {title:'Гречка с курицей', ingredients:['гречка','курица'], method:'boil', kcalBase:170, portionBase:180},
+        {title:'Творог с персиком', ingredients:['творог','персик'], method:'mix', kcalBase:130, portionBase:150},
+      ],
+    }
+  },
+  child: {
+    meals: ['breakfast','snack1','lunch','snack2','dinner'],
+    weights: {breakfast:20, snack1:10, lunch:30, snack2:10, dinner:30},
+    dishes: {
+      breakfast:[
+        {title:'Пшённая каша с тыквой', ingredients:['пшено','тыква','молоко'], method:'boil', kcalBase:220, portionBase:200},
+        {title:'Тост с авокадо и яйцом', ingredients:['цельнозерновой хлеб','авокадо','яйцо'], method:'mix', kcalBase:230, portionBase:150},
+        {title:'Сырники с ягодным соусом', ingredients:['творог','мука','ягоды'], method:'saute', kcalBase:240, portionBase:180},
+      ],
+      snack1:[
+        {title:'Фруктовый салат', ingredients:['яблоко','банан','апельсин'], method:'mix', kcalBase:100, portionBase:150},
+        {title:'Йогурт с гранолой', ingredients:['йогурт','гранола'], method:'mix', kcalBase:150, portionBase:150},
+        {title:'Морковные палочки с хумусом', ingredients:['морковь','хумус'], method:'raw', kcalBase:90, portionBase:120},
+      ],
+      lunch:[
+        {title:'Суп-пюре из брокколи с курицей', ingredients:['брокколи','курица','картофель'], method:'boil', kcalBase:300, portionBase:300},
+        {title:'Паста с индейкой и томатным соусом', ingredients:['паста','индейка','томат'], method:'boil', kcalBase:350, portionBase:280},
+        {title:'Рыба, запечённая с овощами', ingredients:['треска','картофель','морковь'], method:'bake', kcalBase:320, portionBase:300},
+      ],
+      snack2:[
+        {title:'Творог с орехами и мёдом', ingredients:['творог','грецкий орех','мёд'], method:'mix', kcalBase:160, portionBase:120},
+        {title:'Овсяное печенье с изюмом', ingredients:['овсянка','банан','изюм'], method:'bake', kcalBase:130, portionBase:80},
+        {title:'Ягодный смузи', ingredients:['йогурт','ягоды','банан'], method:'mix', kcalBase:140, portionBase:200},
+      ],
+      dinner:[
+        {title:'Гречка с тушёными овощами', ingredients:['гречка','кабачок','морковь'], method:'boil', kcalBase:280, portionBase:250},
+        {title:'Куриные котлеты с пюре', ingredients:['курица','картофель'], method:'saute', kcalBase:320, portionBase:280},
+        {title:'Овощной омлет с сыром', ingredients:['яйцо','сыр','перец'], method:'saute', kcalBase:260, portionBase:220},
+      ],
+    }
+  },
+  teen: {
+    meals: ['breakfast','snack1','lunch','snack2','dinner'],
+    weights: {breakfast:20, snack1:10, lunch:32, snack2:10, dinner:28},
+    dishes: {
+      breakfast:[
+        {title:'Овсянка с ореховой пастой и бананом', ingredients:['овсянка','ореховая паста','банан'], method:'boil', kcalBase:380, portionBase:300},
+        {title:'Яичница с тостом и авокадо', ingredients:['яйцо','цельнозерновой хлеб','авокадо'], method:'saute', kcalBase:400, portionBase:300},
+        {title:'Гречка с молоком и ягодами', ingredients:['гречка','молоко','ягоды'], method:'boil', kcalBase:360, portionBase:280},
+      ],
+      snack1:[
+        {title:'Протеиновый смузи', ingredients:['йогурт','банан','овсянка'], method:'mix', kcalBase:220, portionBase:300},
+        {title:'Орехи и сухофрукты', ingredients:['миндаль','изюм','курага'], method:'raw', kcalBase:200, portionBase:60},
+        {title:'Творог с мёдом', ingredients:['творог','мёд'], method:'mix', kcalBase:180, portionBase:150},
+      ],
+      lunch:[
+        {title:'Куриная грудка с гречкой и брокколи', ingredients:['курица','гречка','брокколи'], method:'boil', kcalBase:500, portionBase:400},
+        {title:'Паста с говядиной в томатном соусе', ingredients:['паста','говядина','томат'], method:'boil', kcalBase:550, portionBase:400},
+        {title:'Лосось с картофелем и спаржей', ingredients:['лосось','картофель','спаржа'], method:'bake', kcalBase:520, portionBase:400},
+      ],
+      snack2:[
+        {title:'Яблоко с йогуртом', ingredients:['яблоко','йогурт'], method:'mix', kcalBase:150, portionBase:200},
+        {title:'Хлебцы с сыром', ingredients:['хлебцы','сыр'], method:'raw', kcalBase:170, portionBase:100},
+        {title:'Банановый смузи', ingredients:['банан','молоко','овсянка'], method:'mix', kcalBase:200, portionBase:250},
+      ],
+      dinner:[
+        {title:'Индейка с овощами гриль', ingredients:['индейка','перец','цукини'], method:'saute', kcalBase:420, portionBase:350},
+        {title:'Рыбные котлеты с рисом', ingredients:['треска','рис'], method:'saute', kcalBase:440, portionBase:350},
+        {title:'Овощной омлет со шпинатом и сыром', ingredients:['яйцо','сыр','шпинат'], method:'saute', kcalBase:380, portionBase:300},
+      ],
+    }
+  },
+};
+POOLS.adult = POOLS.teen; // reused base for the 18+ humour mode
+
+/* ============================================================
+   6. MENU GENERATION (deterministic, no runtime AI)
+   ============================================================ */
+function buildMenus(bucket, dailyKcal){
+  const pool = POOLS[bucket];
+  const menus = [];
+  for(let day=1; day<=5; day++){
+    const meals = pool.meals.map((mealType, mi)=>{
+      const options = pool.dishes[mealType];
+      const idx = (day - 1 + mi*2) % options.length; // deterministic rotation → variety
+      const base = options[idx];
+      const targetKcal = Math.round(dailyKcal * (pool.weights[mealType]/100));
+      const scale = targetKcal / base.kcalBase;
+      const portion = Math.max(30, Math.round(base.portionBase * Math.min(Math.max(scale,0.6),1.8)));
+      return {
+        mealType,
+        title: base.title,
+        ingredients: base.ingredients,
+        portion_g: portion,
+        calories_kcal: targetKcal,
+        recipe: { short: `${base.title.toLowerCase()} — простое блюдо для этого возраста.`, steps: genSteps(base) },
+        imagePrompt: `photorealistic healthy ${base.title.toLowerCase()} food photography, no text, no cartoon style`
+      };
+    });
+    menus.push({menuId: day, meals});
+  }
+  return menus;
+}
+
+/* ============================================================
+   7. RULER (visual timeline 0–18y)
+   ============================================================ */
+const RULER_MAX_MONTHS = 216;
+function buildRuler(){
+  const ticks = document.getElementById('ticks');
+  ticks.innerHTML='';
+  const totalMonths = RULER_MAX_MONTHS;
+  for(let m=0;m<=totalMonths;m++){
+    const isYear = m%12===0;
+    const el = document.createElement('div');
+    el.className = 'tick' + (isYear?' major':'');
+    el.style.width = (100/totalMonths)+'%';
+    if(isYear){
+      const lbl = document.createElement('div');
+      lbl.className='lbl';
+      lbl.textContent = (m/12)+'л';
+      el.appendChild(lbl);
+    }
+    ticks.appendChild(el);
+  }
+}
+function updateMarker(months){
+  const pct = Math.min(100, (months/RULER_MAX_MONTHS)*100);
+  const marker = document.getElementById('marker');
+  marker.style.left = pct+'%';
+  marker.setAttribute('data-age', months<24 ? months+' мес.' : Math.floor(months/12)+' лет');
+}
+
+/* ============================================================
+   8. RENDER
+   ============================================================ */
+let currentMenus = [];
+let currentBucket = null;
+let currentAgeMonths = null;
+let currentAgeObj = null;
+
+function render(a){
+  const months = a.months, years = a.years;
+  currentAgeMonths = months;
+  currentAgeObj = a;
+  const resultsEl = document.getElementById('results');
+  resultsEl.style.display='block';
+  requestAnimationFrame(()=> requestAnimationFrame(()=> resultsEl.classList.add('show')));
+  document.getElementById('ageBig').textContent = ageLabel(a);
+  document.getElementById('ageSub').textContent = `${months} мес. от рождения · дата рождения ${a.dob.toLocaleDateString('ru-RU')}`;
+  updateMarker(months);
+
+  const bucket = bucketFor(months);
+  currentBucket = bucket;
+
+  const milkNoteEl = document.getElementById('milkNote');
+  const macrosEl = document.getElementById('macros');
+  const ccWrap = document.getElementById('ccCardWrap');
+  const adultBlock = document.getElementById('adultBlock');
+  const menuSection = document.getElementById('menuSection');
+
+  if(months < 6){
+    milkNoteEl.innerHTML = `<div class="milk-note">Малыш находится на исключительно грудном вскармливании или адаптированной смеси. Прикорм не требуется до 6 месяцев (рекомендация WHO). Меню появится с 6-месячного возраста.</div>`;
+    macrosEl.innerHTML = '';
+    ccWrap.innerHTML = `<div class="cc-box can"><h4>✅ Питание</h4><ul><li>грудное молоко или смесь по требованию (примерно 6–8 кормлений в сутки)</li></ul></div>`;
+    adultBlock.style.display='none';
+    menuSection.style.display='none';
+    return;
+  }
+
+  milkNoteEl.innerHTML='';
+  const n = nutritionFor(months);
+  macrosEl.innerHTML = `
+    <div class="macro"><div class="v mono">${n.calories_kcal}</div><div class="k">ккал/день</div></div>
+    <div class="macro"><div class="v mono">${n.protein_g}г</div><div class="k">белки</div></div>
+    <div class="macro"><div class="v mono">${n.fat_g}г</div><div class="k">жиры</div></div>
+    <div class="macro"><div class="v mono">${n.carbs_g}г</div><div class="k">углеводы</div></div>
+  `;
+
+  if(years >= 18){
+    ccWrap.innerHTML = `<div class="cc-box can"><h4>✅ Можно</h4><ul><li>практически всё, в разумных количествах</li></ul></div>`;
+    adultBlock.style.display='block';
+    const jokes = [
+      'Поздравляем! Теперь можно почти всё… но брокколи всё ещё полезна.',
+      'Добро пожаловать во взрослую жизнь: теперь ограничения только финансовые.',
+      'Вы вышли из детского меню. Но здоровое питание никто не отменял.'
+    ];
+    document.getElementById('adultText').textContent = jokes[Math.floor(Math.random()*jokes.length)];
+  } else {
+    adultBlock.style.display='none';
+    const can = allowedFor(bucket);
+    const cannot = forbiddenFor(months, years);
+    ccWrap.innerHTML = `
+      <div class="cc-box can"><h4>✅ Можно</h4><ul>${can.map(x=>`<li>${x}</li>`).join('')}</ul></div>
+      <div class="cc-box cannot"><h4>❌ Нельзя</h4><ul>${cannot.map(x=>`<li>${x}</li>`).join('')}</ul></div>
+    `;
+  }
+
+  menuSection.style.display='block';
+  currentMenus = buildMenus(bucket, n.calories_kcal);
+  renderDayTabs();
+  renderMealGrid(0);
+}
+
+function renderDayTabs(){
+  const tabs = document.getElementById('dayTabs');
+  tabs.innerHTML = currentMenus.map((m,i)=>`<button class="day-tab ${i===0?'active':''}" data-i="${i}">День ${m.menuId}</button>`).join('');
+  tabs.querySelectorAll('.day-tab').forEach(btn=>{
+    btn.addEventListener('click', ()=>{
+      tabs.querySelectorAll('.day-tab').forEach(b=>b.classList.remove('active'));
+      btn.classList.add('active');
+      renderMealGrid(parseInt(btn.dataset.i,10));
+    });
+  });
+}
+
+function renderMealGrid(dayIndex){
+  const grid = document.getElementById('mealGrid');
+  const menu = currentMenus[dayIndex];
+  grid.innerHTML = menu.meals.map((meal, mi)=>`
+    <div class="meal-card">
+      <div class="meal-thumb ${meal.mealType}">${MEAL_ICON[meal.mealType]}</div>
+      <div class="meal-body">
+        <div class="meal-type">${MEAL_LABELS[meal.mealType]}</div>
+        <div class="meal-title">${meal.title}</div>
+        <div class="meal-meta"><span>${meal.portion_g} г</span><span>${meal.calories_kcal} ккал</span></div>
+        <button class="recipe-btn" data-day="${dayIndex}" data-meal="${mi}">Рецепт →</button>
+      </div>
+    </div>
+  `).join('');
+  grid.querySelectorAll('.recipe-btn').forEach(btn=>{
+    btn.addEventListener('click', ()=>{
+      const meal = currentMenus[parseInt(btn.dataset.day,10)].meals[parseInt(btn.dataset.meal,10)];
+      openRecipe(meal);
+    });
+  });
+}
+
+function openRecipe(meal){
+  document.getElementById('mRecipeType').textContent = MEAL_LABELS[meal.mealType];
+  document.getElementById('mRecipeTitle').textContent = meal.title;
+  document.getElementById('mRecipeMeta').textContent = `${meal.portion_g} г · ${meal.calories_kcal} ккал`;
+  document.getElementById('mRecipeShort').textContent = meal.recipe.short;
+  document.getElementById('mRecipeIng').innerHTML = meal.ingredients.map(i=>`<li>${i}</li>`).join('');
+  document.getElementById('mRecipeSteps').innerHTML = meal.recipe.steps.map(s=>`<li>${s}</li>`).join('');
+  document.getElementById('mImgPrompt').textContent = meal.imagePrompt;
+  document.getElementById('overlay').classList.add('open');
+}
+document.getElementById('closeModal').addEventListener('click', ()=> document.getElementById('overlay').classList.remove('open'));
+document.getElementById('overlay').addEventListener('click', (e)=>{ if(e.target.id==='overlay') e.currentTarget.classList.remove('open'); });
+
+/* ============================================================
+   9. INIT
+   ============================================================ */
+buildRuler();
+document.getElementById('goBtn').addEventListener('click', ()=>{
+  const val = document.getElementById('dob').value;
+  if(!val) return;
+  const a = computeAge(val);
+  if(!a){ alert('Пожалуйста, укажите корректную дату рождения (не позже сегодняшнего дня).'); return; }
+  render(a);
+  document.getElementById('results').scrollIntoView({behavior:'smooth', block:'start'});
+});
+// default demo date so the page isn't empty on first paint
+const demo = new Date(); demo.setFullYear(demo.getFullYear()-2); demo.setMonth(demo.getMonth()-2);
+document.getElementById('dob').value = demo.toISOString().slice(0,10);
+</script>
+</body>
+</html>
